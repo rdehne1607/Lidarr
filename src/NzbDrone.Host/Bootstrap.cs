@@ -45,6 +45,7 @@ namespace NzbDrone.Host
                             Environment.ProcessPath,
                             Assembly.GetExecutingAssembly().GetName().Version);
 
+                MediaOAuth.NativeSettings.Load("Lidarr");
                 var startupContext = new StartupContext(args);
 
                 LongPathSupport.Enable();

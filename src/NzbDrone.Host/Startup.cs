@@ -180,6 +180,7 @@ namespace NzbDrone.Host
             });
 
             services.AddAppAuthentication();
+            MediaOAuth.BrowserOAuth.Register(services);
 
             services.PostConfigure<ApiBehaviorOptions>(options =>
             {
@@ -257,9 +258,11 @@ namespace NzbDrone.Host
                 ExceptionHandler = errorHandler.HandleException
             });
 
+            MediaOAuth.NativeSettings.Use(app);
             app.UseRouting();
             app.UseCors();
             app.UseAuthentication();
+            MediaOAuth.BrowserOAuth.Use(app);
             app.UseAuthorization();
             app.UseResponseCompression();
             app.Properties["host.AppName"] = BuildInfo.AppName;

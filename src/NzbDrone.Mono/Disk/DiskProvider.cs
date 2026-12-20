@@ -10,6 +10,8 @@ using NzbDrone.Common.Disk;
 using NzbDrone.Common.EnsureThat;
 using NzbDrone.Common.EnvironmentInfo;
 
+using MediaStorage;
+
 namespace NzbDrone.Mono.Disk
 {
     public class DiskProvider : DiskProviderBase
@@ -43,6 +45,11 @@ namespace NzbDrone.Mono.Disk
 
         public override long? GetAvailableSpace(string path)
         {
+            if (MediaStore.Owns(path))
+            {
+                return long.MaxValue;
+            }
+
             Ensure.That(path, () => path).IsValidPath(PathValidationType.CurrentOs);
 
             _logger.Debug($"path: {path}");
@@ -60,14 +67,29 @@ namespace NzbDrone.Mono.Disk
 
         public override void InheritFolderPermissions(string filename)
         {
+            if (MediaStore.Owns(filename))
+            {
+                return;
+            }
+
         }
 
         public override void SetEveryonePermissions(string filename)
         {
+            if (MediaStore.Owns(filename))
+            {
+                return;
+            }
+
         }
 
         public override void SetFilePermissions(string path, string mask, string group)
         {
+            if (MediaStore.Owns(path))
+            {
+                return;
+            }
+
             var permissions = NativeConvert.FromOctalPermissionString(mask);
 
             SetPermissions(path, mask, group, permissions);
@@ -75,6 +97,11 @@ namespace NzbDrone.Mono.Disk
 
         public override void SetPermissions(string path, string mask, string group)
         {
+            if (MediaStore.Owns(path))
+            {
+                return;
+            }
+
             var permissions = NativeConvert.FromOctalPermissionString(mask);
 
             if (_fileSystem.File.Exists(path))
@@ -155,6 +182,11 @@ namespace NzbDrone.Mono.Disk
 
         public override void CopyPermissions(string sourcePath, string targetPath)
         {
+            if (MediaStore.Owns(sourcePath) || MediaStore.Owns(targetPath))
+            {
+                return;
+            }
+
             try
             {
                 Syscall.stat(sourcePath, out var srcStat);
@@ -232,6 +264,11 @@ namespace NzbDrone.Mono.Disk
 
         public override long? GetTotalSize(string path)
         {
+            if (MediaStore.Owns(path))
+            {
+                return long.MaxValue;
+            }
+
             Ensure.That(path, () => path).IsValidPath(PathValidationType.CurrentOs);
 
             var mount = GetMount(path);
@@ -419,11 +456,21 @@ namespace NzbDrone.Mono.Disk
 
         public override bool TryRenameFile(string source, string destination)
         {
+            if (MediaStore.Owns(source) || MediaStore.Owns(destination))
+            {
+                return false;
+            }
+
             return Syscall.rename(source, destination) == 0;
         }
 
         public override bool TryCreateHardLink(string source, string destination)
         {
+            if (MediaStore.Owns(source) || MediaStore.Owns(destination))
+            {
+                return false;
+            }
+
             try
             {
                 var fileInfo = UnixFileSystemInfo.GetFileSystemEntry(source);

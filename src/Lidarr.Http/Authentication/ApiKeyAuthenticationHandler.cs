@@ -50,16 +50,17 @@ namespace Lidarr.Http.Authentication
             return Request.Headers["Authorization"].FirstOrDefault()?.Replace("Bearer ", "");
         }
 
-        protected override Task<AuthenticateResult> HandleAuthenticateAsync()
+        protected override async Task<AuthenticateResult> HandleAuthenticateAsync()
         {
             var providedApiKey = ParseApiKey();
 
             if (string.IsNullOrWhiteSpace(providedApiKey))
             {
-                return Task.FromResult(AuthenticateResult.NoResult());
+                return AuthenticateResult.NoResult();
             }
 
-            if (_apiKey == providedApiKey)
+            if (_apiKey == providedApiKey ||
+                await MediaOAuth.ServiceOAuth.AcceptAsync(Request.Headers["Authorization"].ToString(), Context.RequestAborted))
             {
                 var claims = new List<Claim>
                 {
@@ -71,10 +72,10 @@ namespace Lidarr.Http.Authentication
                 var principal = new ClaimsPrincipal(identities);
                 var ticket = new AuthenticationTicket(principal, Options.Scheme);
 
-                return Task.FromResult(AuthenticateResult.Success(ticket));
+                return AuthenticateResult.Success(ticket);
             }
 
-            return Task.FromResult(AuthenticateResult.NoResult());
+            return AuthenticateResult.NoResult();
         }
 
         protected override Task HandleChallengeAsync(AuthenticationProperties properties)

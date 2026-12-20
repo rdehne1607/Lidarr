@@ -6,6 +6,7 @@ import Form from 'Components/Form/Form';
 import FormGroup from 'Components/Form/FormGroup';
 import FormInputGroup from 'Components/Form/FormInputGroup';
 import FormLabel from 'Components/Form/FormLabel';
+import Button from 'Components/Link/Button';
 import LoadingIndicator from 'Components/Loading/LoadingIndicator';
 import { inputTypes, kinds } from 'Helpers/Props';
 import translate from 'Utilities/String/translate';
@@ -44,6 +45,21 @@ function MetadataProvider(props) {
       {
         hasSettings && !isFetching && !error &&
           <Form>
+            <FieldSet legend={translate('MetadataServer')}>
+              <FormGroup>
+                <FormLabel>{translate('MetadataServerUrl')}</FormLabel>
+                <FormInputGroup
+                  type={inputTypes.TEXT}
+                  name="metadataSource"
+                  helpText={translate('MetadataServerHelpText')}
+                  onChange={onInputChange}
+                  {...settings.metadataSource}
+                />
+              </FormGroup>
+              <Button onPress={() => onInputChange({ name: 'metadataSource', value: 'http://lmd:5001' })}>
+                {translate('UseHearingAid')}
+              </Button>
+            </FieldSet>
             <FieldSet legend={translate('WriteMetadataToAudioFiles')}>
               <FormGroup>
                 <FormLabel>

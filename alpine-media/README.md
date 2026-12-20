@@ -1,0 +1,12 @@
+# Lidarr on Alpine
+
+Run the standalone linux/amd64 image as UID and GID 1000. Persist /config and give this user write access to the volume. Use one volume per instance. 
+
+```sh
+podman run -d --name lidarr --cap-drop=all --security-opt=no-new-privileges \
+  -v lidarr-config:/config:U -p 127.0.0.1:8686:8686 ghcr.io/rdehne1607/lidarr:media-alpine
+```
+
+Finish setup at http://127.0.0.1:8686/ before exposing the service. Use /media-settings for storage and OAuth. The settings key is under /config/media-native/Lidarr/admin.key. See [storage and OAuth](../STORAGE.md) for configuration and limitations. Keep databases local.
+
+To rebuild from the committed checkout, run `bash alpine-media/build.sh` with rootless Podman, Bash, GNU tar, Git, curl, OpenSSL, Node 24, npm and Yarn Classic. The build script uses a temporary Alpine compiler container. The final image starts the application directly.

@@ -1,5 +1,4 @@
-using NzbDrone.Common.Cloud;
-using NzbDrone.Common.Extensions;
+using System;
 using NzbDrone.Common.Http;
 using NzbDrone.Core.Configuration;
 
@@ -14,24 +13,28 @@ namespace NzbDrone.Core.MetadataSource
     {
         private readonly IConfigService _configService;
 
-        private readonly ILidarrCloudRequestBuilder _defaultRequestFactory;
-
-        public MetadataRequestBuilder(IConfigService configService, ILidarrCloudRequestBuilder defaultRequestBuilder)
+        public MetadataRequestBuilder(IConfigService configService)
         {
             _configService = configService;
-            _defaultRequestFactory = defaultRequestBuilder;
         }
 
         public IHttpRequestBuilderFactory GetRequestBuilder()
         {
-            if (_configService.MetadataSource.IsNotNullOrWhiteSpace())
+            var source = _configService.MetadataSource;
+            if (string.IsNullOrWhiteSpace(source))
             {
-                return new HttpRequestBuilder(_configService.MetadataSource.TrimEnd("/") + "/{route}").KeepAlive().CreateFactory();
+                source = Environment.GetEnvironmentVariable("LIDARR_METADATA_URL");
             }
-            else
+
+            source = string.IsNullOrWhiteSpace(source) ? "http://lmd:5001" : source.Trim().TrimEnd('/');
+            if (!Uri.TryCreate(source, UriKind.Absolute, out var uri) ||
+                (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps) ||
+                uri.UserInfo.Length != 0 || uri.Query.Length != 0 || uri.Fragment.Length != 0)
             {
-                return _defaultRequestFactory.Search;
+                throw new InvalidOperationException("Use an HTTP or HTTPS metadata base URL without credentials, query or fragment.");
             }
+
+            return new HttpRequestBuilder(source + "/{route}").KeepAlive().CreateFactory();
         }
     }
 }
